@@ -9,8 +9,8 @@ Sets up **one AWS account per environment**. Two parts:
 |---|---|
 | Lambda code bucket | `emenu-lambda-code-<env>-<account-id>` |
 | GitHub OIDC provider | `token.actions.githubusercontent.com` |
-| Backend deploy role | `gha-emenu-backend-<env>`: trusts `repo:saJeremyQin/eMenu-backend:environment:<env>` |
-| Admin deploy role | `gha-emenu-admin-<env>`: trusts `repo:saJeremyQin/eMenu-admin:environment:<env>` |
+| Backend deploy role | `gha-emenu-backend-<env>`: trusts `repo:saJeremyQin/emenu-backend:environment:<env>` (and, until the rename clean-up, the old name `eMenu-backend` and the ID-based form; see `github_subjects` in `iam.tf`) |
+| Admin deploy role | `gha-emenu-admin-<env>`: trusts `repo:saJeremyQin/emenu-admin:environment:<env>` (and, until the rename clean-up, the old name `eMenu-admin` and the ID-based form) |
 | Web deploy role (prod only) | `gha-emenu-web-prod`: trusts `repo:saJeremyQin/emenu-web:environment:prod`; may only write to the landing site bucket and invalidate its CloudFront distribution |
 | PR plan role (dev only) | `gha-emenu-plan-dev`: read-only, trusts `pull_request` in both repos |
 
@@ -60,8 +60,8 @@ Put the role ARNs from `terraform output` into GitHub:
 
 | Secret | Where |
 |---|---|
-| `AWS_ROLE_ARN` = `backend_deploy_role_arn` | eMenu-backend, Environment `<env>` |
-| `AWS_ROLE_ARN` = `admin_deploy_role_arn` | eMenu-admin, Environment `<env>` |
+| `AWS_ROLE_ARN` = `backend_deploy_role_arn` | emenu-backend, Environment `<env>` |
+| `AWS_ROLE_ARN` = `admin_deploy_role_arn` | emenu-admin, Environment `<env>` |
 | `AWS_ROLE_ARN` = `web_deploy_role_arn` (prod) | emenu-web, Environment `prod` |
 | `AWS_PLAN_ROLE_ARN` = `plan_role_arn` (dev) | repository secret in both repos |
 

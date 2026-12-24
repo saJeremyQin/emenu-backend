@@ -10,7 +10,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 6.73" # same as infra/main and eMenu-admin
+      version = "~> 6.73" # same as infra/main and emenu-admin
     }
   }
 
