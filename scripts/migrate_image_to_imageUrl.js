@@ -4,7 +4,7 @@
 
  Usage:
    # install dependency if needed
-   cd eMenu-backend
+   cd emenu-backend
    npm install mongodb
 
    # dry run (shows counts and a few sample docs)

@@ -1,6 +1,6 @@
 # eMenu Backend
 
-The serverless backend for **eMenu**, a table-ordering system for restaurants. Restaurant owners manage their menu and staff in the [admin console](https://github.com/saJeremyQin/eMenu-admin); waiters take orders at the table in the [mobile app](https://github.com/saJeremyQin/eMenuApp). Both talk to the GraphQL API in this repository.
+The serverless backend for **eMenu**, a table-ordering system for restaurants. Restaurant owners manage their menu and staff in the [admin console](https://github.com/saJeremyQin/emenu-admin); waiters take orders at the table in the [mobile app](https://github.com/saJeremyQin/emenu-app). Both talk to the GraphQL API in this repository.
 
 Everything here runs on AWS in two separate accounts (dev and prod) and is defined in Terraform. Deploys go through GitHub Actions with no stored AWS keys, and production changes wait for a manual approval.
 
@@ -136,9 +136,9 @@ Use `backend-prod.hcl` and `prod.tfvars` with the prod profile for production. A
 ## Related projects
 
 - **[eMenu Web](https://github.com/saJeremyQin/emenu-web):** the landing site at [emenu.au](https://emenu.au)
-- **[eMenu Admin](https://github.com/saJeremyQin/eMenu-admin):** the web console for restaurant owners
+- **[eMenu Admin](https://github.com/saJeremyQin/emenu-admin):** the web console for restaurant owners
 - **eMenu Backend** (this repository)
-- **[eMenu App](https://github.com/saJeremyQin/eMenuApp):** the React Native app waiters use at the table
+- **[eMenu App](https://github.com/saJeremyQin/emenu-app):** the React Native app waiters use at the table
 
 ## Branching
 
