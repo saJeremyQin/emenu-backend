@@ -142,6 +142,7 @@ type Order {
   # 分餐信息
   dinerId: String            # "0" (整桌) / "1" / "2" / "3" (Diner number)
   tabId: String              # "default" / "tab-1" / "tab-2" (Tab ID)
+  tabName: String            # Optional tab name ("Bob"), shown as "Bill 2 · Bob"
   
   # 核心数据：已确认的批次
   batches: [OrderBatch!]!    # 多次送厨形成的批次数组
@@ -235,6 +236,7 @@ input ConfirmOrderItemsInput {
   tableNumber: String!           # 桌号
   dinerId: String!               # "0" (整桌或第一人) / "1" / "2" / "3"...
   tabId: String!                 # "tab-0" / "tab-1" / "tab-2"...
+  tabName: String                # Optional tab name ("Bob"); saved by the first send that has one
   items: [OrderItemInput!]!      # 要送厨的菜品
   isFromCustomerScan: Boolean    # Ignored by the resolver (always false); kept so existing app builds don't fail validation
 }

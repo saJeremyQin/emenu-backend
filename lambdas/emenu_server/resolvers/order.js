@@ -24,6 +24,16 @@ function normalizeTableNumber(rawTableNumber) {
   return String(Number.parseInt(value, 10));
 }
 
+// Tab names are short labels ("Bob"), the same limit as the Order model's maxlength.
+const TAB_NAME_MAX_LENGTH = 20;
+
+// The tab name as stored: trimmed, inner spaces collapsed, cut to the limit; none when blank.
+function normalizeTabName(rawTabName) {
+  if (rawTabName == null) return undefined;
+  const value = String(rawTabName).trim().replace(/\s+/g, ' ').slice(0, TAB_NAME_MAX_LENGTH).trim();
+  return value || undefined;
+}
+
 // The plan limits which tables can be OPENED. Orders already open on a table stay usable
 // (e.g. after a downgrade from PRO to FREE), so this is only checked when a table opens.
 async function assertTableAllowedByPlan(restaurantId, tableNumber) {
@@ -289,6 +299,13 @@ export async function confirmOrderItems(args, identity) {
       }
     }
     
+    // The tab's name is saved once, by the first send that has one. Renaming isn't in v1,
+    // so a later send (from any device) doesn't overwrite it.
+    const tabName = normalizeTabName(input.tabName);
+    if (tabName && !order.tabName) {
+      order.tabName = tabName;
+    }
+
     // 3. 创建新batch（包含tabId和dinerId用于前端过滤）
     const batch = {
       batchId: uuidv4(),
