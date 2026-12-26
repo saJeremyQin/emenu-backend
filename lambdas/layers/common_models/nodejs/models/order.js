@@ -42,6 +42,9 @@ const OrderSchema = new mongoose.Schema({
   // 订单分组标识
   dinerId: { type: String, required: true }, // "0" (主顾客) / "1"/"2"/"3"... (其他顾客编号)
   tabId: { type: String, required: true }, // "tab-0" / "tab-1" / "tab-2"... (对应dinerId)
+  // Optional name the waiter typed for this tab ("Bob"), shown as "Bill 2 · Bob" on every
+  // device. Missing on older orders and on tabs nobody named.
+  tabName: { type: String, trim: true, maxlength: 20 },
   
   // 批次管理（v4核心）
   batches: [OrderBatchSchema], // 每次送厨是一个batch
