@@ -140,6 +140,33 @@ resource "aws_appsync_resolver" "list_orders_query" {
   depends_on = [aws_appsync_graphql_api.emenu_apis]
 }
 
+// Add resolver for getOrder query
+resource "aws_appsync_resolver" "get_order_query" {
+  api_id      = aws_appsync_graphql_api.emenu_apis.id
+  field       = "getOrder"
+  type        = "Query"
+  data_source = aws_appsync_datasource.emenu_datasource.name
+
+  request_template  = file("${path.module}/mapping-templates/getOrder-request.vtl")
+  response_template = file("${path.module}/mapping-templates/common-response.vtl")
+
+  depends_on = [aws_appsync_graphql_api.emenu_apis]
+}
+
+// Add resolver for getTableStatus query: the waiter app's table grid and open tables read
+// their orders from it. Without a resolver AppSync returns null with no error.
+resource "aws_appsync_resolver" "get_table_status_query" {
+  api_id      = aws_appsync_graphql_api.emenu_apis.id
+  field       = "getTableStatus"
+  type        = "Query"
+  data_source = aws_appsync_datasource.emenu_datasource.name
+
+  request_template  = file("${path.module}/mapping-templates/getTableStatus-request.vtl")
+  response_template = file("${path.module}/mapping-templates/common-response.vtl")
+
+  depends_on = [aws_appsync_graphql_api.emenu_apis]
+}
+
 // Add resolver for listWaiters query
 resource "aws_appsync_resolver" "list_waiters_query" {
   api_id      = aws_appsync_graphql_api.emenu_apis.id
