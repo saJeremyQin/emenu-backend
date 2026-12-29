@@ -11,6 +11,7 @@
 import Order from '/opt/nodejs/models/order.js';
 import Dish from '/opt/nodejs/models/dish.js';
 import Restaurant from '/opt/nodejs/models/restaurant.js';
+import User from '/opt/nodejs/models/user.js';
 import { getRestaurantIdFromIdentity, findUserForIdentity, requireRole } from '../utils/auth.js';
 import { getTableLimit } from '../config/constants.js';
 import { v4 as uuidv4 } from 'uuid';
@@ -59,6 +60,37 @@ async function getCaller(identity, restaurantId) {
   return caller;
 }
 
+// What the app shows for a waiter: the part of the email before "@" (mooji.dev@gmail.com ->
+// mooji.dev), so other waiters never get the full address. A display name set by the boss
+// will take its place later.
+function waiterDisplayName(user) {
+  const email = String(user?.email || '');
+  return email.split('@')[0] || 'Waiter';
+}
+
+// When an order last had items sent: its newest batch, else its last update.
+function lastSentAt(order) {
+  const batches = order.batches || [];
+  const latest = batches.length ? batches[batches.length - 1].confirmedAt : null;
+  return new Date(latest || order.updatedAt || 0).getTime();
+}
+
+// The waiter serving a table: the one who last sent items to any of its open orders
+// (Order.waiterId is the last waiter to send items to that order). Null when the table has
+// no open order or that waiter's record is gone.
+async function findServingWaiter(activeOrders, caller) {
+  const withWaiter = activeOrders.filter(order => order.waiterId);
+  if (withWaiter.length === 0) return null;
+  const newest = withWaiter.reduce((a, b) => (lastSentAt(b) > lastSentAt(a) ? b : a));
+  const waiter = await User.findById(newest.waiterId).select('email');
+  if (!waiter) return null;
+  return {
+    id: String(waiter._id),
+    displayName: waiterDisplayName(waiter),
+    isMe: String(waiter._id) === String(caller._id),
+  };
+}
+
 // ====================================================================
 // QUERY RESOLVERS
 // ====================================================================
@@ -99,7 +131,7 @@ export async function getTableStatus(args, identity) {
   console.log('Executing getTableStatus...');
   const restaurantId = await getRestaurantIdFromIdentity(identity);
   const { tableNumber: rawTableNumber } = args;
-  await getCaller(identity, restaurantId);
+  const caller = await getCaller(identity, restaurantId);
   
   try {
     const normalizedTableNumber = normalizeTableNumber(rawTableNumber);
@@ -126,11 +158,14 @@ export async function getTableStatus(args, identity) {
       batches: order.batches || []
     }));
     
+    const servingWaiter = await findServingWaiter(activeOrders, caller);
+
     return {
       tableNumber: normalizedTableNumber,
       activeOrders: activeOrders.map(o => o.toJSON()),
       totalConfirmedAmount,
-      diners
+      diners,
+      servingWaiter
     };
   } catch (err) {
     console.error('Error fetching table status:', err);
