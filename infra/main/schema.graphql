@@ -177,6 +177,14 @@ type TableStatus {
   activeOrders: [Order!]!    # 该桌未支付的所有订单
   totalConfirmedAmount: Int! # 该桌已送厨的总金额 (所有diner汇总)
   diners: [DinerInfo!]!      # 各分餐者的明细信息
+  servingWaiter: ServingWaiter # who last sent items to the table; null when nothing is open
+}
+
+# The waiter serving a table, as other waiters see them (no email).
+type ServingWaiter {
+  id: ID!
+  displayName: String!       # email prefix for now (mooji.dev@gmail.com -> mooji.dev)
+  isMe: Boolean!             # the caller is this waiter
 }
 
 # ====================================================================
