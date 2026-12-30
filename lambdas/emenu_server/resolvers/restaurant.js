@@ -1,15 +1,18 @@
 import Restaurant from '/opt/nodejs/models/restaurant.js';
 import User from '/opt/nodejs/models/user.js';
+import Order from '/opt/nodejs/models/order.js';
 import { getRestaurantIdFromIdentity, requireRole, findUserForIdentity } from '../utils/auth.js';
-import { getTableLimit } from '../config/constants.js';
+import { getTableLimit, getTableCount, MIN_TABLE_COUNT } from '../config/constants.js';
 import { mergePrinterSettings, withPrinterDefaults } from '../utils/printer.js';
 
 // Shape a restaurant for GraphQL: id from _id, tableLimit derived from the plan
-// (limits are not stored on the restaurant), and printer with its defaults filled in.
+// (limits are not stored on the restaurant), tableCount as used (8 on FREE, see
+// getTableCount), and printer with its defaults filled in.
 function toRestaurantResult(restaurant) {
   const result = restaurant.toObject();
   result.id = result._id.toString();
   result.tableLimit = getTableLimit(result.subscriptionPlan);
+  result.tableCount = getTableCount(result);
   result.printer = withPrinterDefaults(result.printer);
   return result;
 }
@@ -95,6 +98,25 @@ export async function createRestaurant(args, identity) {
   }
 }
 
+// Check a new table count from a PRO owner. FREE always has 8 tables. The count can't go
+// below a table that still has open orders, or those orders would drop off the waiter app.
+async function validateTableCount(restaurant, rawCount) {
+  if (restaurant.subscriptionPlan === 'FREE') {
+    throw new Error(`The FREE plan has ${MIN_TABLE_COUNT} tables. Upgrade to PRO to set your own number.`);
+  }
+  const limit = getTableLimit(restaurant.subscriptionPlan);
+  const count = Number(rawCount);
+  if (!Number.isInteger(count) || count < MIN_TABLE_COUNT || count > limit) {
+    throw new Error(`Number of tables must be a whole number from ${MIN_TABLE_COUNT} to ${limit}.`);
+  }
+  const openTables = await Order.distinct('tableNumber', { restaurantId: restaurant._id, status: 'PENDING' });
+  const busyAbove = openTables.map(Number).filter(table => table > count).sort((a, b) => b - a);
+  if (busyAbove.length > 0) {
+    throw new Error(`Table ${busyAbove[0]} still has open orders. Close it before reducing to ${count} tables.`);
+  }
+  return count;
+}
+
 // 更新餐厅基本信息
 export async function updateRestaurantInfo(args, identity) {
   console.log('Executing updateRestaurantInfo...');
@@ -114,6 +136,13 @@ export async function updateRestaurantInfo(args, identity) {
   else if (input.image !== undefined) updateData.logoUrl = input.image;
     if (input.address !== undefined) updateData.address = input.address;
     if (input.phone !== undefined) updateData.phone = input.phone;
+    if (input.tableCount !== undefined && input.tableCount !== null) {
+      const restaurant = await Restaurant.findById(restaurantId).select('subscriptionPlan');
+      if (!restaurant) {
+        throw new Error('Restaurant not found');
+      }
+      updateData.tableCount = await validateTableCount(restaurant, input.tableCount);
+    }
     updateData.updatedAt = new Date();
     console.log('Update data:', JSON.stringify(updateData, null, 2));
     const updatedRestaurant = await Restaurant.findByIdAndUpdate(
