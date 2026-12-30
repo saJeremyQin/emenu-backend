@@ -13,7 +13,7 @@ import Dish from '/opt/nodejs/models/dish.js';
 import Restaurant from '/opt/nodejs/models/restaurant.js';
 import User from '/opt/nodejs/models/user.js';
 import { getRestaurantIdFromIdentity, findUserForIdentity, requireRole } from '../utils/auth.js';
-import { getTableLimit } from '../config/constants.js';
+import { getTableCount } from '../config/constants.js';
 import { v4 as uuidv4 } from 'uuid';
 
 // "07" and "7" are the same table, so table numbers are stored as plain integers in a string.
@@ -35,18 +35,19 @@ function normalizeTabName(rawTabName) {
   return value || undefined;
 }
 
-// The plan limits which tables can be OPENED. Orders already open on a table stay usable
-// (e.g. after a downgrade from PRO to FREE), so this is only checked when a table opens.
+// The restaurant's table count (8 on FREE, set by the owner on PRO; see getTableCount) limits
+// which tables can be OPENED. Orders already open on a table stay usable (e.g. after a
+// downgrade from PRO to FREE), so this is only checked when a table opens.
 async function assertTableAllowedByPlan(restaurantId, tableNumber) {
-  const restaurant = await Restaurant.findById(restaurantId).select('subscriptionPlan');
+  const restaurant = await Restaurant.findById(restaurantId).select('subscriptionPlan tableCount');
   if (!restaurant) {
     throw new Error('Restaurant not found.');
   }
-  const limit = getTableLimit(restaurant.subscriptionPlan);
-  if (Number(tableNumber) > limit) {
+  const count = getTableCount(restaurant);
+  if (Number(tableNumber) > count) {
     throw new Error(restaurant.subscriptionPlan === 'FREE'
-      ? `Table ${tableNumber} isn't included in the FREE plan (tables 1-${limit}). Upgrade to PRO for unlimited tables.`
-      : `Table numbers go up to ${limit}.`);
+      ? `Table ${tableNumber} isn't included in the FREE plan (tables 1-${count}). Upgrade to PRO for more tables.`
+      : `This restaurant has ${count} tables. The owner can add more in Settings.`);
   }
 }
 

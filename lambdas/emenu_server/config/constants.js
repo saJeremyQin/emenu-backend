@@ -21,6 +21,19 @@ export function getTableLimit(subscriptionPlan) {
   return limits.tables;
 }
 
+// How many tables the restaurant has: what the waiter app draws and the tables that can
+// take orders. FREE always has 8 (its limit). PRO owners set their own number in the admin
+// portal, from 8 (never fewer than FREE) up to the PRO limit; never set = 8. A count stored
+// under PRO is kept through a downgrade, so it comes back if the restaurant upgrades again.
+export const MIN_TABLE_COUNT = SUBSCRIPTION_LIMITS.FREE.tables;
+
+export function getTableCount(restaurant) {
+  const limit = getTableLimit(restaurant.subscriptionPlan);
+  if (restaurant.subscriptionPlan === 'FREE') return limit;
+  const stored = restaurant.tableCount ?? MIN_TABLE_COUNT;
+  return Math.min(Math.max(stored, MIN_TABLE_COUNT), limit);
+}
+
 // ====================================================================
 // INVITE TOKEN POLICY
 // ====================================================================

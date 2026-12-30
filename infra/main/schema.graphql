@@ -62,6 +62,10 @@ type Restaurant {
   # Highest table number the plan allows (FREE 8, PRO 999 = "unlimited").
   # Derived from subscriptionPlan; dishes, dish types and waiters are unlimited.
   tableLimit: Int!
+
+  # Number of tables the waiter app draws and that can take orders: always 8 on FREE;
+  # on PRO set by the owner (8 up to tableLimit), 8 until set.
+  tableCount: Int!
   
   # 关联: waiters 数组（存储 waiter 的 _id，查询时可 populate）
   waiters: [User]
@@ -203,6 +207,7 @@ input RestaurantInfoInput {
   logoUrl: String
   address: String
   phone: String
+  tableCount: Int # PRO only, 8 up to tableLimit; refused below a table with open orders
 }
 
 # Fields left out keep their current value; host null or "" removes the printer.
